@@ -37,6 +37,8 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:600;font-size:15px;paddi
 .modes canvas{display:block;margin:0 auto;width:52px;height:32px}
 .modes label:has(:checked){border-color:var(--ink);background:var(--sun)}
 .modes label:has(:focus-visible){outline:3px solid var(--sea);outline-offset:2px}
+.cats{grid-template-columns:repeat(3,minmax(0,1fr))}.cats label{padding:9px 2px;font-size:16px;font-weight:600;color:var(--c);border-color:var(--c)}.cats label:has(:checked){background:var(--c);border-color:var(--c);color:#fff}
+#list .cat{display:block;min-height:32px;margin-top:5px;padding:2px 8px;border:0;border-radius:16px;color:#fff;font-size:14px;font-weight:600;cursor:pointer}.cat option{background:#fff;color:var(--ink)}
 .combo{position:relative}
 .combo ul{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:#fff;border:2px solid var(--ink);border-radius:10px;max-height:280px;overflow:auto}
 .combo li{padding:9px 10px;border-radius:6px;cursor:pointer;font-weight:400;font-size:16px}
@@ -73,6 +75,7 @@ video{max-width:100%;max-height:60vh;border-radius:12px;display:block;margin-top
 <div class="combo"><label for="from">From</label><input id="from" role="combobox" aria-expanded="false" aria-controls="from-l" aria-autocomplete="list" placeholder="City or town"><ul id="from-l" role="listbox" hidden></ul></div>
 <div class="combo"><label for="to">To</label><input id="to" role="combobox" aria-expanded="false" aria-controls="to-l" aria-autocomplete="list" placeholder="City or town"><ul id="to-l" role="listbox" hidden></ul></div>
 <fieldset class="wide"><legend>How you travelled</legend><div class="modes" id="modes"></div></fieldset>
+<fieldset class="wide"><legend>Kind of trip</legend><div class="modes cats" id="cats"></div></fieldset>
 <label>Date<input type="date" id="date"></label>
 <div class="row" style="align-self:end"><button class="go" id="add">Add trip</button><button type="button" id="cancel" hidden>Cancel</button></div>
 </form>
@@ -82,8 +85,8 @@ video{max-width:100%;max-height:60vh;border-radius:12px;display:block;margin-top
 <ol id="list"></ol>
 <div class="row" style="margin-top:12px"><button id="back">Add a trip home</button><button id="clear">Clear all</button></div>
 <details><summary>Paste or copy a whole list</summary>
-<p>One trip per line: date | from | to | plane, train, car, bus or ferry. For a place that isn't in the search, use a name with coordinates, such as Cabin @ 44.27, -71.30.</p>
-<textarea id="bulk" rows="5" aria-label="Trip list" placeholder="2026-03-04 | Boston, MA | London | plane"></textarea>
+<p>One trip per line: date | from | to | plane, train, car, bus or ferry | work, family or vacation. For a place that isn't in the search, use a name with coordinates, such as Cabin @ 44.27, -71.30.</p>
+<textarea id="bulk" rows="5" aria-label="Trip list" placeholder="2026-03-04 | Boston, MA | London | plane | work"></textarea>
 <div class="row" style="margin-top:8px"><button id="imp">Add these trips</button><button id="exp">Copy my trips</button></div></details>
 <h2>Save as a video</h2>
 <p>Makes an MP4 to post or send, with no sound. You can add music when you post it.</p>
