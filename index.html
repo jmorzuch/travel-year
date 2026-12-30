@@ -37,7 +37,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:600;font-size:15px;paddi
 .modes canvas{display:block;margin:0 auto;width:52px;height:32px}
 .modes label:has(:checked){border-color:var(--ink);background:var(--sun)}
 .modes label:has(:focus-visible){outline:3px solid var(--sea);outline-offset:2px}
-.cats{grid-template-columns:repeat(3,minmax(0,1fr))}.cats label{padding:9px 2px;font-size:16px;font-weight:600;color:var(--c);border-color:var(--c)}.cats label:has(:checked){background:var(--c);border-color:var(--c);color:#fff}
+.cats{grid-template-columns:repeat(4,minmax(0,1fr))}.cats label{padding:9px 2px;font-size:16px;font-weight:600;color:var(--c);border-color:var(--c)}.cats label:has(:checked){background:var(--c);border-color:var(--c);color:#fff}
 #list .cat{display:block;min-height:32px;margin-top:5px;padding:2px 8px;border:0;border-radius:16px;color:#fff;font-size:14px;font-weight:600;cursor:pointer}.cat option{background:#fff;color:var(--ink)}
 .combo{position:relative}
 .combo ul{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:#fff;border:2px solid var(--ink);border-radius:10px;max-height:280px;overflow:auto}
@@ -93,7 +93,7 @@ video{max-width:100%;max-height:60vh;border-radius:12px;display:block;margin-top
 <div id="savemsg" class="msg" role="status"></div>
 <ul id="shelf"></ul><p id="noshelf" style="color:var(--soft)">Nothing saved yet.</p>
 <details><summary>Paste or copy a whole list</summary>
-<p>One trip per line: date | from | to | plane, train, car, bus, ferry or cruise | work, family or vacation. For a place that isn't in the search, use a name with coordinates, such as Cabin @ 44.27, -71.30.</p>
+<p>One trip per line: date | from | to | plane, train, car, bus, ferry or cruise | work, family, vacation or RC. For a place that isn't in the search, use a name with coordinates, such as Cabin @ 44.27, -71.30.</p>
 <textarea id="bulk" rows="5" aria-label="Trip list" placeholder="2026-03-04 | Boston, MA | London | plane | work"></textarea>
 <div class="row" style="margin-top:8px"><button id="imp">Add these trips</button><button id="exp">Copy my trips</button></div></details>
 <h2>Save as a video</h2>
@@ -109,5 +109,5 @@ video{max-width:100%;max-height:60vh;border-radius:12px;display:block;margin-top
 <script src="globe.js?v=95ebbdbe"></script>
 <script src="vehicles.js?v=500b387f"></script>
 <script src="music.js?v=2de7d618"></script>
-<script src="app.js?v=bbb208d2"></script>
+<script src="app.js?v=3cf9f8e6"></script>
 </body></html>

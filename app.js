@@ -2,7 +2,7 @@
 const $=i=>document.getElementById(i),RAD=Math.PI/180,KM=6371,MI=.621371;
 const MODES={plane:'Plane',train:'Train',car:'Car',bus:'Bus',ferry:'Ferry',cruise:'Cruise'};
 // a trip's category sets its color: name, bright color for the map, deeper color behind white text
-const CATS={work:['Work','#ff3b30','#cf2318'],family:['Family','#34d65c','#1b7f3b'],vacation:['Vacation','#2f9bff','#1565c0']},catOf=t=>Object.hasOwn(CATS,t.cat||'')?t.cat:'vacation';
+const CATS={work:['Work','#ff3b30','#cf2318'],family:['Family','#34d65c','#1b7f3b'],vacation:['Vacation','#2f9bff','#1565c0'],rc:['RC','#c65bff','#8a2bc2']},catOf=t=>Object.hasOwn(CATS,t.cat||'')?t.cat:'vacation';
 const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const INK='#0d1b2a',GOLD='#ffd67a',KEY='travelyear.v1';
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
