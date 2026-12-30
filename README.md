@@ -6,4 +6,4 @@ It runs entirely in the browser. Trips are saved only in the browser you use.
 
 To run it locally, serve this folder with any static web server and open `index.html` through it.
 
-Map: Natural Earth, via world-atlas. Cities: GeoNames, CC BY 4.0, via all-the-cities.
+Satellite, night and height imagery: NASA, via three-globe. Borders: Natural Earth, via world-atlas. Cities: GeoNames, CC BY 4.0, via all-the-cities.

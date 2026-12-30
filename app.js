@@ -1,8 +1,8 @@
 'use strict';{
 const $=i=>document.getElementById(i),RAD=Math.PI/180,KM=6371,MI=.621371;
-const MODES={plane:'Plane',train:'Train',car:'Car',bus:'Bus',ferry:'Ferry'},ROUTE={plane:'#d9261c',train:'#1c1a2b',car:'#e8590c',bus:'#8b3fb0',ferry:'#ffffff'};
+const MODES={plane:'Plane',train:'Train',car:'Car',bus:'Bus',ferry:'Ferry'},ROUTE={plane:'#ff5a48',train:'#ffd05c',car:'#ff9a2e',bus:'#d08bff',ferry:'#7fe3ff'};
 const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
-const SUN='#ffc629',SEA='#0f6fb5',LAND='#f7ecd2',KEY='travelyear.v1';
+const INK='#0d1b2a',GOLD='#ffd67a',KEY='travelyear.v1';
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,soft=t=>t*t*(3-2*t);
 const year=new Date().getFullYear();
@@ -15,7 +15,7 @@ const EXTRA=[P('Bali','ID','',-8.65,115.22),P('Santorini','GR','',36.42,25.43),P
 let S={title:`My ${year} in travel`,trips:[],sample:true,unit:'mi',fmt:'1080x1920',speed:'1'};
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.trips))S={...S,...d};else throw 0}catch{S.trips=SAMPLE.map(([d,from,to,mode],i)=>({id:'s'+i,date:`${year}-${d}`,from,to,mode}))}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-let cities=[],world=null,feats={},land=null,borders=null,TL=null,T=0,playing=false,recording=false,editing=null,pick={from:null,to:null};
+let cities=[],world=null,feats={},TL=null,T=0,playing=false,recording=false,editing=null,pick={from:null,to:null};
 
 /* ---------- geometry ---------- */
 const ll=p=>[p.lng,p.lat],dist=t=>d3.geoDistance(ll(t.from),ll(t.to))*KM;
@@ -36,7 +36,7 @@ const at=(g,s)=>{const x=clamp(s,0,1)*(g.pts.length-1),i=Math.min(g.pts.length-2
 /* ---------- timeline ---------- */
 function build(){
  const trips=[...S.trips].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0),segs=[];let t=0;
- const legs=trips.map(x=>{const g=legGeom(x);return{...x,g,km:g.a*KM,z:clamp(1.15/Math.max(g.a,.001),1,18)}});
+ const legs=trips.map(x=>{const g=legGeom(x);return{...x,g,km:g.a*KM,z:clamp(1.15/Math.max(g.a,.001),1,13)}});
  const raw=legs.reduce((s,l)=>s+clamp(1.7+l.g.a*1.5,1.9,4.2)+.9,0),k=raw>80?80/raw:1;
  const push=(type,d,x={})=>{segs.push({type,t0:t,t1:t+=d,...x})};
  push('intro',legs.length?2.4:1);
@@ -63,76 +63,105 @@ function state(t){
 /* ---------- drawing ---------- */
 const F=(w,s)=>`${w} ${s}px Jost,Futura,"Trebuchet MS",sans-serif`;
 function fit(c,txt,w,size,max){let s=size;c.font=F(w,s);const m=c.measureText(txt).width;if(m>max){s*=max/m;c.font=F(w,s)}return s}
+let globe=null,far=null,polys=[],lines=[];
+// Each outline is stored with a bounding circle, so frames only trace what the camera can see.
+const cap=g=>{const p=g.coordinates.flat(g.type==='Polygon'?1:0),c=d3.geoCentroid(g);let m=0;for(const q of p)m=Math.max(m,d3.geoDistance(c,q));return{g,c,m}};
+function outlines(w,w2){
+ const o=w.objects.countries,o2=w2.objects.countries;
+ for(const g of o.geometries){const f=topojson.feature(w,g).geometry;if(!f)continue;for(const p of f.type==='Polygon'?[f.coordinates]:f.coordinates)polys.push({...cap({type:'Polygon',coordinates:p}),cc:g.id})}
+ lines=topojson.mesh(w,o,(a,b)=>a!==b).coordinates.map(l=>cap({type:'LineString',coordinates:l}));
+ far={land:topojson.merge(w2,o2.geometries),borders:topojson.mesh(w2,o2,(a,b)=>a!==b),by:{}};for(const g of o2.geometries)if(g.id)far.by[g.id]=topojson.feature(w2,g)
+}
+const mk=document.createElement('canvas'),mc=mk.getContext('2d');
 function draw(c,W,H,t){
  if(!TL||!world)return;const o=state(t),{legs}=TL,u=Math.min(W,H)/1080,wide=W/H>.9;
  let cx=W/2,cy=H*.53,R=.45*Math.min(W,H);
  if(wide)R=.4*H;
- if(o.out){const e=o.out;cx=lerp(cx,wide?W*.27:W/2,e);cy=lerp(cy,wide?H*.5:H*.33,e);R=lerp(R,wide?Math.min(W*.235,H*.42):W*.37,e)}
+ if(o.out){const e=o.out;cx=lerp(cx,wide?W*.27:W/2,e);cy=lerp(cy,wide?H*.5:H*.32,e);R=lerp(R,wide?Math.min(W*.225,H*.41):W*.4,e)}
  const r=R*o.z;
- c.fillStyle=SUN;c.fillRect(0,0,W,H);
- c.fillStyle='#e8ad0c';c.beginPath();c.arc(cx+r*.035,cy+r*.045,r,0,7);c.fill();
- const pr=d3.geoOrthographic().rotate([-o.c[0],-o.c[1]]).scale(r).translate([cx,cy]).clipAngle(90).precision(.4);
- pr.clipExtent&&pr.clipExtent([[-20,-20],[W+20,H+20]]);
- const path=d3.geoPath(pr,c);
- c.fillStyle=SEA;c.beginPath();c.arc(cx,cy,r,0,7);c.fill();
- c.lineWidth=1.2*u;c.strokeStyle='rgba(255,255,255,.16)';c.beginPath();path(grat);c.stroke();
- c.fillStyle=LAND;c.beginPath();path(land);c.fill();
- // countries reached so far
- const seen=new Set();legs.forEach((l,i)=>{if(i<=o.leg||(!i&&o.leg<0))seen.add(l.from.cc);if(i<o.leg||(i===o.leg&&o.prog>.97))seen.add(l.to.cc)});
- c.fillStyle='#ffa94d';c.beginPath();for(const s of seen)if(feats[s])path(feats[s]);c.fill();
- c.strokeStyle='rgba(28,26,43,.28)';c.lineWidth=1.4*u;c.beginPath();path(borders);c.stroke();
- c.save();c.beginPath();c.arc(cx,cy,r,0,7);c.clip();const g=c.createLinearGradient(cx-r*.7,cy-r*.7,cx+r*.8,cy+r*.8);g.addColorStop(.55,'rgba(10,20,60,0)');g.addColorStop(1,'rgba(10,20,60,.3)');c.fillStyle=g;c.fillRect(0,0,W,H);c.restore();
+ const pr=d3.geoOrthographic().rotate([-o.c[0],-o.c[1]]).scale(r).translate([cx,cy]).clipAngle(90).precision(.4).clipExtent([[-20,-20],[W+20,H+20]]);
+ const seen=new Set();
+ legs.forEach((l,i)=>{if(i<=o.leg||(!i&&o.leg<0))seen.add(l.from.cc);if(i<o.leg||(i===o.leg&&o.prog>.97))seen.add(l.to.cc)});
+ // The coastline is drawn fresh each frame and handed to the shader, so shores stay sharp at any zoom.
+ const pLand=new Path2D(),pSeen=new Path2D(),pLine=new Path2D(),into=p=>d3.geoPath(pr,p);
+ if(o.z<2.2){into(pLand)(far.land);into(pLine)(far.borders);const f=into(pSeen);for(const s of seen)if(far.by[s])f(far.by[s])}
+ else{const v=Math.asin(Math.min(1,Math.hypot(W/2+Math.abs(cx-W/2),H/2+Math.abs(cy-H/2))/r))+.02,vis=p=>d3.geoDistance(p.c,o.c)<v+p.m,a=into(pLand),b=into(pSeen),l=into(pLine);for(const p of polys)if(vis(p)){a(p.g);if(seen.has(p.cc))b(p.g)}for(const p of lines)if(vis(p))l(p.g)}
+ let gc=null;
+ if(globe){if(mk.width!==W||mk.height!==H){mk.width=W;mk.height=H}mc.globalCompositeOperation='source-over';mc.fillStyle='#000';mc.fillRect(0,0,W,H);mc.fillStyle=mc.strokeStyle='#f00';mc.fill(pLand);if(o.z>=2.2){mc.lineWidth=1;mc.stroke(pLand)}
+  mc.globalCompositeOperation='lighter';mc.fillStyle='#0f0';mc.fill(pSeen);gc=globe(W,H,cx,cy,r,o.c[0],o.c[1],o.z,t,mk)}
+ if(gc)c.drawImage(gc,0,0,W,H);
+ else{ // no WebGL: a plain painted globe
+  const s=c.createLinearGradient(0,0,0,H);s.addColorStop(0,'#04101c');s.addColorStop(1,'#0b3444');c.fillStyle=s;c.fillRect(0,0,W,H);
+  const g=c.createRadialGradient(cx-r*.35,cy-r*.4,0,cx,cy,r);g.addColorStop(0,'#1c86ad');g.addColorStop(1,'#07304f');c.fillStyle=g;c.beginPath();c.arc(cx,cy,r,0,7);c.fill();
+  c.fillStyle='#7d9560';c.fill(pLand);c.fillStyle='#d9a94e';c.fill(pSeen)}
+ c.lineJoin='round';c.strokeStyle='rgba(255,255,255,.26)';c.lineWidth=(o.z>2?1.8:1)*u;c.stroke(pLine);
+ c.strokeStyle='rgba(255,205,110,.22)';c.lineWidth=(o.z>2?9:5)*u;c.stroke(pSeen);c.strokeStyle='rgba(255,226,160,.9)';c.lineWidth=(o.z>2?2.2:1.4)*u;c.stroke(pSeen);
  // lifted points, for flights that arc above the surface
  const l0=o.c[0]*RAD,s0=Math.sin(o.c[1]*RAD),c0=Math.cos(o.c[1]*RAD);
  const pj=(p,h=p[2]||0)=>{const a=p[1]*RAD,d=p[0]*RAD-l0,ca=Math.cos(a),x=ca*Math.sin(d),y=c0*Math.sin(a)-s0*ca*Math.cos(d),z=s0*Math.sin(a)+c0*ca*Math.cos(d),k=1+h;return[cx+r*k*x,cy-r*k*y,z>0||k*Math.hypot(x,y)>1]};
- const route=(l,s,col,lw,dash)=>{c.beginPath();let on=false;const n=72,m=Math.max(1,Math.ceil(s*n));for(let i=0;i<=m;i++){const q=pj(at(l.g,Math.min(s,i/n)));if(!q[2]){on=false;continue}on?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);on=true}c.setLineDash(dash||[]);c.lineWidth=lw;c.strokeStyle=col;c.stroke();c.setLineDash([])};
- c.lineCap='butt';c.lineJoin='round';
- legs.forEach((l,i)=>{if(i>o.leg)return;const s=i===o.leg?o.prog:1;if(s<=0)return;const f=i===o.leg&&!o.out?1:.72;
-  if(l.mode==='ferry')route(l,s,'#fff',7*u*f,[16*u,10*u]);
-  else{route(l,s,'#fff',13*u*f);route(l,s,ROUTE[l.mode],7*u*f);if(l.mode==='train')route(l,s,'#fff',3*u*f,[10*u,10*u])}});
+ const trace=(l,s,flat)=>{c.beginPath();let on=false;const n=72,m=Math.max(1,Math.ceil(s*n));for(let i=0;i<=m;i++){const p=at(l.g,Math.min(s,i/n)),q=flat?pj(p,0):pj(p);if(!q[2]){on=false;continue}on?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);on=true}};
+ const st=(col,lw,al=1,dash=[])=>{c.globalAlpha=al;c.setLineDash(dash);c.lineWidth=lw;c.strokeStyle=col;c.stroke();c.setLineDash([]);c.globalAlpha=1};
+ c.lineCap='round';
+ legs.forEach((l,i)=>{if(i>o.leg)return;const s=i===o.leg?o.prog:1;if(s<=0)return;const now=i===o.leg&&!o.out,f=now?1:.66,col=ROUTE[l.mode];
+  if(l.mode==='plane'&&!o.out){trace(l,s,true);st('#000814',7*u*f,.2)}
+  trace(l,s);st(col,30*u*f,.13);st(col,17*u*f,.24);
+  if(l.mode==='ferry')st('#fff',6*u*f,1,[4*u,17*u*f]);
+  else if(l.mode==='train'){st('#0d1b2a',11*u*f,.9);c.lineCap='butt';st(col,6.5*u*f,1,[13*u*f,9*u*f]);c.lineCap='round'}
+  else{st(l.mode==='plane'?col:'#0d1b2a',l.mode==='plane'?8*u*f:12*u*f,l.mode==='plane'?1:.75);if(l.mode==='plane')st('#fff',3*u*f,.85);else st(col,7*u*f)}});
  const dots=new Map();legs.forEach((l,i)=>{if(i<=o.leg||(!i))dots.set(l.from.name+l.from.lat,l.from);if(i<=o.leg)dots.set(l.to.name+l.to.lat,l.to)});
- for(const p of dots.values()){const q=pj(ll(p),0);if(!q[2])continue;c.beginPath();c.arc(q[0],q[1],(o.out?7:10)*u,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=4*u;c.strokeStyle=INK;c.stroke()}
- const nm=(p,al)=>{const q=pj(ll(p),0);if(!q[2]||al<=0)return;c.globalAlpha=al;c.font=F(700,38*u);c.textAlign='center';c.textBaseline='top';const w=c.measureText(p.name).width/2,x=w*2<W-40*u?clamp(q[0],w+20*u,W-w-20*u):q[0];c.lineWidth=9*u;c.strokeStyle='#fff';c.lineJoin='round';c.strokeText(p.name,x,q[1]+20*u);c.fillStyle=INK;c.fillText(p.name,x,q[1]+20*u);c.globalAlpha=1};
+ const disc=(x,y,q,f,al=1)=>{c.globalAlpha=al;c.beginPath();c.arc(x,y,q*u,0,7);c.fillStyle=f;c.fill();c.globalAlpha=1};
+ for(const p of dots.values()){const q=pj(ll(p),0);if(!q[2])continue;const k=o.out?.62:1;disc(q[0],q[1],25*k,GOLD,.16);disc(q[0],q[1],16*k,GOLD,.3);disc(q[0],q[1],10.5*k,'#fff');disc(q[0],q[1],6*k,'#f0473a')}
+ const nm=(p,al)=>{const q=pj(ll(p),0);if(!q[2]||al<=0)return;c.globalAlpha=al;c.font=F(600,36*u);const w=c.measureText(p.name).width/2+20*u,h=54*u,x=w*2<W-40*u?clamp(q[0],w+20*u,W-w-20*u):q[0],y=q[1]+24*u;c.fillStyle='rgba(6,20,34,.74)';c.beginPath();c.roundRect(x-w,y,w*2,h,h/2);c.fill();c.lineWidth=1.5*u;c.strokeStyle='rgba(255,255,255,.35)';c.stroke();c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(p.name,x,y+h*.53);c.globalAlpha=1};
  const L=legs[o.leg];
  if(o.seg.type==='leg'){
-  const s=o.prog,q=pj(at(L.g,s)),pop=clamp(Math.min(o.u,1-o.u)*9,.35,1),size=150*u*pop,len=Math.max(1,r*L.g.a);
+  const s=o.prog,q=pj(at(L.g,s)),pop=clamp(Math.min(o.u,1-o.u)*9,.35,1),size=185*u*pop,len=Math.max(1,r*L.g.a);
   const ang=x=>{const a=pj(at(L.g,clamp(x-.012,0,.976))),b=pj(at(L.g,clamp(x+.012,.024,1)));return Math.atan2(b[1]-a[1],b[0]-a[0])};
-  if(L.mode==='plane'){const g=pj(at(L.g,s),0);if(g[2]){c.save();c.globalAlpha=.22;c.fillStyle=INK;c.beginPath();c.ellipse(g[0],g[1],size*.42,size*.16,ang(s),0,7);c.fill();c.restore()}}
-  if(L.mode==='train')for(const k of[2,1]){const b=s-k*size*.72/len;if(b>0){const w=pj(at(L.g,b));if(w[2])drawVeh(c,'wagon',w[0],w[1],size,ang(b))}}
-  if(q[2])drawVeh(c,L.mode,q[0],q[1]+(L.mode==='ferry'?Math.sin(t*6)*4*u-14*u:0),size,ang(s));
+  // arrival ring spreads from the destination as the vehicle gets there
+  const e=clamp((o.u-.82)/.18,0,1),z=pj(ll(L.to),0);if(e&&z[2]){c.beginPath();c.arc(z[0],z[1],(14+75*e)*u,0,7);st(GOLD,5*u*(1-e)+.1,1-e)}
+  if(L.mode==='plane'){
+   const g=pj(at(L.g,s),0);if(g[2]){c.save();c.translate(g[0]+size*.05,g[1]+size*.1);c.rotate(ang(s));c.fillStyle='#000814';for(const[a,b,al]of[[.5,.13,.16],[.4,.08,.2]]){c.globalAlpha=al;c.beginPath();c.ellipse(0,0,size*a,size*b,0,0,7);c.fill()}c.restore()}
+   const n=16,span=Math.min(s,.24),nx=ang(s)+Math.PI/2;for(const side of[-1,1])for(let i=0;i<n;i++){const a=pj(at(L.g,s-span*(1-i/n))),b=pj(at(L.g,s-span*(1-(i+1)/n)));if(!a[2]||!b[2])continue;const ox=Math.cos(nx)*size*.13*side,oy=Math.sin(nx)*size*.13*side;c.beginPath();c.moveTo(a[0]+ox,a[1]+oy);c.lineTo(b[0]+ox,b[1]+oy);c.lineCap='butt';st('#fff',(9-5*i/n)*u,.5*(i/n)**1.6)}c.lineCap='round'}
+  if(L.mode==='ferry'&&q[2]){const a=ang(s),d=Math.cos(a)<0?-1:1;for(let i=1;i<6;i++){c.beginPath();c.ellipse(q[0]-d*(size*.3+i*17*u),q[1]+size*.17,(16+i*7)*u,(4+i*1.4)*u,0,0,7);st('#fff',3*u,.55-i*.09)}}
+  if(L.mode==='train')for(const k of[3,2,1]){const b=s-k*size*.7/len;if(b>0){const w=pj(at(L.g,b));if(w[2])drawVeh(c,'wagon',w[0],w[1],size,ang(b))}}
+  if(q[2])drawVeh(c,L.mode,q[0],q[1]+(L.mode==='ferry'?Math.sin(t*5)*4*u-10*u:0),size,ang(s)+(L.mode==='plane'?Math.sin(t*1.7)*.025:0));
   nm(L.from,1);nm(L.to,1)
  }else if(o.seg.type==='gap')nm(L.to,1);
  // cards
- const card=(x,y,w,h,al=1)=>{c.globalAlpha=al;c.fillStyle=INK;c.beginPath();c.roundRect(x+7*u,y+8*u,w,h,22*u);c.fill();c.fillStyle='#fff';c.beginPath();c.roundRect(x,y,w,h,22*u);c.fill();c.lineWidth=4*u;c.strokeStyle=INK;c.stroke();c.fillStyle=INK};
+ const soft=(f,al)=>{c.save();c.globalAlpha=al;c.shadowColor='rgba(0,8,20,.5)';c.shadowBlur=34*u;c.shadowOffsetY=12*u;f();c.fill();c.restore();c.globalAlpha=al};
  const tall=H/W>1.4,pad=60*u,top=(tall?110:44)*u;
  if(o.leg>=0&&o.out<1){
   const al=1-clamp(o.out*2.5,0,1),d=L.date.split('-'),mt=`${MON[d[1]-1]} ${d[0]}`;
-  c.font=F(700,50*u);const mw=c.measureText(mt).width+72*u;card(W/2-mw/2,top,mw,92*u,al);c.textAlign='center';c.textBaseline='middle';c.fillText(mt,W/2,top+49*u);
-  const w=Math.min(W-2*pad,960*u),h=190*u,x=(W-w)/2,y=H-h-(tall?230:44)*u;card(x,y,w,h,al);
-  drawVeh(c,L.mode,x+100*u,y+h/2+8*u,120*u,0);
-  c.textAlign='left';c.textBaseline='alphabetic';const nt=`${L.from.name} to ${L.to.name}`;fit(c,nt,700,46*u,w-225*u);c.fillStyle=INK;c.fillText(nt,x+185*u,y+80*u);
-  const run=legs.slice(0,o.leg).reduce((s,l)=>s+l.km,0)+L.km*o.prog;c.font=F(500,38*u);c.fillStyle='#d9261c';c.fillText(`${num(run)} ${un()} so far`,x+185*u,y+136*u);c.globalAlpha=1
+  c.globalAlpha=al;c.font=F(600,46*u);const mw=c.measureText(mt).width+76*u;c.beginPath();c.roundRect(W/2-mw/2,top,mw,88*u,44*u);c.fillStyle='rgba(6,20,34,.74)';c.fill();c.lineWidth=2*u;c.strokeStyle='rgba(255,255,255,.35)';c.stroke();c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(mt,W/2,top+47*u);
+  // a travel ticket: vehicle on the stub, trip on the body
+  const w=Math.min(W-2*pad,960*u),h=206*u,x=(W-w)/2,y=H-h-(tall?230:44)*u,sx=x+232*u,n=17*u,q=26*u,col=ROUTE[L.mode];
+  const tk=()=>{c.beginPath();c.moveTo(x+q,y);c.lineTo(sx-n,y);c.arc(sx,y,n,Math.PI,0,true);c.lineTo(x+w-q,y);c.arcTo(x+w,y,x+w,y+q,q);c.lineTo(x+w,y+h-q);c.arcTo(x+w,y+h,x+w-q,y+h,q);c.lineTo(sx+n,y+h);c.arc(sx,y+h,n,0,Math.PI,true);c.lineTo(x+q,y+h);c.arcTo(x,y+h,x,y+h-q,q);c.lineTo(x,y+q);c.arcTo(x,y,x+q,y,q);c.closePath();c.fillStyle='#fffdf8'};
+  soft(tk,al);c.save();tk();c.clip();c.fillStyle=col;c.globalAlpha=al*.26;c.fillRect(x,y,sx-x,h);c.restore();c.globalAlpha=al;
+  c.beginPath();c.moveTo(sx,y+n+8*u);c.lineTo(sx,y+h-n-4*u);c.setLineDash([3*u,12*u]);c.lineWidth=4*u;c.strokeStyle='rgba(13,27,42,.35)';c.stroke();c.setLineDash([]);
+  drawVeh(c,L.mode,x+116*u,y+h/2+(L.mode==='plane'?0:8*u),165*u,0);
+  const bx=sx+40*u,bw=x+w-bx-40*u;c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle=INK;const nt=`${L.from.name} to ${L.to.name}`;fit(c,nt,700,48*u,bw);c.fillText(nt,bx,y+76*u);
+  const run=legs.slice(0,o.leg).reduce((s,l)=>s+l.km,0)+L.km*o.prog;c.font=F(500,37*u);c.fillStyle='#b3261b';c.fillText(`${num(run)} ${un()} so far`,bx,y+126*u);
+  c.fillStyle='rgba(13,27,42,.13)';c.beginPath();c.roundRect(bx,y+156*u,bw,9*u,5*u);c.fill();c.fillStyle='#e2382d';c.beginPath();c.roundRect(bx,y+156*u,Math.max(9*u,bw*(run/(TL.km||1))),9*u,5*u);c.fill();c.globalAlpha=1
  }
- if(o.seg.type==='intro'){const al=legs.length?1-clamp((o.u-.6)*4,0,1):1;if(al>0){const w=W-2*pad,h=(legs.length?250:200)*u,y=cy-h/2;card(pad,y,w,h,al);c.textAlign='center';c.textBaseline='middle';fit(c,S.title,700,104*u,w-80*u);c.fillText(S.title,W/2,y+(legs.length?104:80)*u);c.font=F(500,42*u);c.fillStyle='#d9261c';c.fillText(legs.length?`${legs.length} ${legs.length===1?'trip':'trips'}`:'Add a trip to begin',W/2,y+(legs.length?192:152)*u);c.globalAlpha=1}}
+ if(o.seg.type==='intro'){const al=legs.length?1-clamp((o.u-.6)*4,0,1):1;if(al>0){const y=cy;c.globalAlpha=al*.62;const g=c.createLinearGradient(0,y-230*u,0,y+230*u);g.addColorStop(0,'rgba(3,14,26,0)');g.addColorStop(.3,'rgba(3,14,26,1)');g.addColorStop(.7,'rgba(3,14,26,1)');g.addColorStop(1,'rgba(3,14,26,0)');c.fillStyle=g;c.fillRect(0,y-230*u,W,460*u);c.globalAlpha=al;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';fit(c,S.title,700,122*u,W-2*pad);c.fillText(S.title,W/2,y-22*u);c.font=F(500,46*u);c.fillStyle=GOLD;c.fillText(legs.length?`${legs.length} ${legs.length===1?'trip':'trips'}`:'Add a trip to begin',W/2,y+76*u);c.globalAlpha=1}}
  if(o.out)recap(c,W,H,u,wide,(t-o.seg.t0))
 }
 function recap(c,W,H,u,wide,s){
  const x=wide?W*.54:70*u,w=wide?W-x-50*u:W-140*u,A=i=>{const a=clamp((s-1.1-i*.35)*2.5,0,1);c.globalAlpha=a;return(1-a)*30*u};
  const k=wide?Math.min(1,w/(800*u)):1,v=u*(wide?lerp(.8,1,k):1);let y=wide?H*.5-400*v:H*.565,d;
- c.textBaseline='alphabetic';c.textAlign='left';c.fillStyle=INK;
+ c.textBaseline='alphabetic';c.textAlign='left';c.fillStyle='#fff';
  d=A(0);fit(c,S.title,700,66*v,w);c.fillText(S.title,x,y+60*v+d);y+=90*v;
- d=A(1);const run=TL.km*soft(clamp((s-1.4)/1.6,0,1)),big=num(run),full=num(TL.km);const fs=fit(c,full,700,180*v,w*(wide?1:.72));c.fillStyle='#b81d14';c.fillText(big,x,y+150*v+d);const bw=c.measureText(full).width;
- c.fillStyle=INK;const lap=TL.km/40030,lt=lap>=1?`${lap.toFixed(1)} times around the world`:`${Math.max(1,Math.round(lap*100))}% of the way around the world`;
- if(wide||bw+160*v>w){c.font=F(600,38*v);fit(c,`${un()}, ${lt}`,600,38*v,w);c.fillText(`${un()}, ${lt}`,x,y+205*v+d)}else{c.font=F(700,56*v);c.fillText(un(),x+bw+18*v,y+150*v+d);c.font=F(500,38*v);c.fillText(lt,x,y+205*v+d)}
- y+=245*v;d=A(2);
+ d=A(1);const run=TL.km*soft(clamp((s-1.4)/1.6,0,1)),big=num(run),full=num(TL.km);const fs=fit(c,full,700,180*v,w*(wide?1:.72));c.fillStyle=GOLD;c.fillText(big,x,y+150*v+d);const bw=c.measureText(full).width;
+ c.fillStyle='#fff';const lap=TL.km/40030,lt=lap>=1?`${lap.toFixed(1)} times around the world`:`${Math.max(1,Math.round(lap*100))}% of the way around the world`;
+ if(wide||bw+160*v>w){c.font=F(600,38*v);fit(c,`${un()}, ${lt}`,600,38*v,w);c.fillText(`${un()}, ${lt}`,x,y+216*v+d)}else{c.font=F(700,56*v);c.fillText(un(),x+bw+18*v,y+150*v+d);c.font=F(500,38*v);c.fillText(lt,x,y+216*v+d)}
+ y+=256*v;d=A(2);
  [[TL.countries,TL.countries===1?'country':'countries'],[TL.cities,TL.cities===1?'city':'cities'],[TL.legs.length,TL.legs.length===1?'trip':'trips']].forEach(([n,t],i)=>{const q=x+i*w/3;c.font=F(700,84*v);c.fillText(n,q,y+72*v+d);fit(c,t,500,36*v,w/3-12*v);c.fillText(t,q,y+114*v+d)});
  y+=155*v;d=A(3);
  const ms=Object.entries(TL.by).sort((a,b)=>b[1]-a[1]);
  const lx=TL.longest,rows=ms.slice(0,wide?3:4),mx=ms[0][1]||1;
- rows.forEach(([m,km],i)=>{const q=y+i*46*v+d;c.font=F(600,32*v);c.fillStyle=INK;c.fillText(MODES[m],x,q+28*v);const n=`${num(km)}`,nw=c.measureText(n).width,bx=x+110*v,bm=w-130*v-nw-16*v,b=Math.max(8*v,bm*km/mx);c.beginPath();c.roundRect(bx,q+4*v,b,28*v,6*v);c.fillStyle=m==='ferry'?SEA:ROUTE[m];c.fill();c.fillStyle=INK;c.fillText(n,bx+b+14*v,q+28*v)});
+ rows.forEach(([m,km],i)=>{const q=y+i*46*v+d;c.font=F(600,32*v);c.fillStyle='#fff';c.fillText(MODES[m],x,q+28*v);const n=`${num(km)}`,nw=c.measureText(n).width,bx=x+110*v,bm=w-130*v-nw-16*v,b=Math.max(8*v,bm*km/mx);c.beginPath();c.roundRect(bx,q+4*v,b,28*v,6*v);c.fillStyle=ROUTE[m];c.fill();c.fillStyle='#fff';c.fillText(n,bx+b+14*v,q+28*v)});
  y+=rows.length*46*v+20*v;d=A(4);const lg=`Longest trip: ${lx.from.name} to ${lx.to.name}`;fit(c,lg,500,36*v,w);c.fillText(lg,x,y+30*v+d);c.globalAlpha=1
 }
-const grat=d3.geoGraticule().step([20,20])(),cv=$('cv'),cx2=cv.getContext('2d');
+const cv=$('cv'),cx2=cv.getContext('2d');
 const size=()=>{const[w,h]=S.fmt.split('x').map(Number),k=2/3;if(cv.width!==w*k||cv.height!==h*k){cv.width=w*k;cv.height=h*k}};
 let dirty=true,last=0,onRow=-2;
 function tick(now){
@@ -148,7 +177,7 @@ $('play').onclick=toggle;cv.onclick=toggle;
 $('scrub').oninput=e=>{if(recording)return;playing=false;T=e.target.value/1000*TL.dur;btn();dirty=true};
 
 /* ---------- editor ---------- */
-const icon=m=>{const k=document.createElement('canvas');k.width=156;k.height=96;const c=k.getContext('2d');drawVeh(c,m,78,m==='plane'?48:58,m==='plane'?88:112,0);k.setAttribute('aria-hidden','true');return k};
+const icon=m=>{const k=document.createElement('canvas');k.width=156;k.height=96;const c=k.getContext('2d');drawVeh(c,m,78,m==='plane'?48:54,m==='plane'?92:122,0);k.setAttribute('aria-hidden','true');return k};
 for(const m in MODES){const l=document.createElement('label'),i=document.createElement('input');i.type='radio';i.name='mode';i.value=m;i.id='m-'+m;i.checked=m==='plane';l.append(i,icon(m),MODES[m]);$('modes').append(l)}
 const say=(t,err,undo)=>{const m=$('msg');m.textContent=t;m.className=err?'err':'';if(undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=()=>{undo();say('Restored.')};m.append(b)}};
 const nice=d=>{const[y,m,k]=d.split('-');return`${MON[m-1].slice(0,3)} ${+k}, ${y}`};
@@ -244,8 +273,8 @@ async function start(d){
  try{const get=async(u,n=2)=>{try{const r=await fetch(u);if(!r.ok)throw Error(u);return await r.json()}catch(e){if(!n)throw e;await new Promise(r=>setTimeout(r,600));return get(u,n-1)}};
   const cp=get('cities.json').then(a=>{cities=[...EXTRA,...a.map(c=>P(...c))];for(const c of cities){c.k=norm(c.name);c.full=norm(`${c.name} ${c.adm} ${cname(c.cc)}`)}});
   await Promise.allSettled([700,600,500].map(w=>document.fonts.load(`${w} 40px Jost`)));
-  const w=await get('world.json'),o=w.objects.countries;land=topojson.merge(w,o.geometries);borders=topojson.mesh(w,o,(a,b)=>a!==b);for(const g of o.geometries)if(g.id)feats[g.id]=topojson.feature(w,g);
-  world=w;$('play').disabled=false;render();if(reduce)T=TL.segs[1]?(TL.segs[1].t0+TL.segs[1].t1)/2:0;else playing=true;btn();dirty=true;await cp
+  const gp=makeGlobe().catch(e=>(console.error(e),null)),[w,w2]=await Promise.all([get('world.json'),get('world-far.json')]),o=w.objects.countries;outlines(w,w2);for(const g of o.geometries)if(g.id)feats[g.id]=topojson.feature(w,g);
+  globe=await gp;world=w;$('play').disabled=false;render();if(reduce)T=TL.segs[1]?(TL.segs[1].t0+TL.segs[1].t1)/2:0;else playing=true;btn();dirty=true;await cp
  }catch(e){console.error(e);say('The map or city list did not load. Reload the page to try again.',1)}
 }
 requestAnimationFrame(tick);

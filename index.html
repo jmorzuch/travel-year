@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>My year in travel</title>
-<meta name="description" content="A travel year in review maker, also known as a travel wrapped or travel map animator. Add trips by plane, train, car, bus or ferry, watch a vehicle travel each one across a spinning globe, then see a recap of distance, countries and cities. Exports a vertical, square or wide video. Bright yellow poster look with a blue globe.">
+<meta name="claude:search" content="A travel year in review maker, also known as a travel wrapped or travel map animator. Add trips by plane, train, car, bus or ferry, watch a vehicle travel each one across a spinning globe, then see a recap of distance, countries and cities. Exports a vertical, square or wide video. Realistic satellite globe with clouds, city lights and stars, and detailed vehicles.">
+<meta name="description" content="A travel year in review maker, also known as a travel wrapped or travel map animator. Add trips by plane, train, car, bus or ferry, watch a vehicle travel each one across a spinning globe, then see a recap of distance, countries and cities. Exports a vertical, square or wide video. Realistic satellite globe with clouds, city lights and stars, and detailed vehicles.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap">
 <style>
@@ -8,12 +9,12 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color-scheme:light;background:#fff;color:var(--ink);font:17px/1.45 Jost,Futura,"Trebuchet MS",sans-serif;overflow-x:clip}
 main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:100vh}
-#stage{background:var(--sun);padding:20px clamp(16px,3vw,40px)}
+#stage{background:linear-gradient(#081826,#0c3040);padding:20px clamp(16px,3vw,40px)}
 .stick{position:sticky;top:20px;display:grid;gap:12px;justify-items:center}
-#cv{display:block;max-width:100%;max-height:calc(100vh - 190px);border-radius:14px;border:3px solid var(--ink);background:var(--sea);cursor:pointer}
+#cv{display:block;max-width:100%;max-height:calc(100vh - 190px);border-radius:14px;box-shadow:0 18px 50px rgba(0,8,20,.55);background:#061522;cursor:pointer}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bar{width:100%;max-width:620px}
-#scrub{flex:1;min-width:120px;height:44px;accent-color:var(--ink)}
+#scrub{flex:1;min-width:120px;height:44px;accent-color:var(--sun)}
 #edit{padding:28px clamp(16px,3vw,44px) 60px}
 h1{font-size:clamp(32px,4vw,44px);line-height:1.05;margin:0 0 8px;font-weight:700}
 h2{font-size:22px;margin:30px 0 10px;line-height:1.2}
@@ -25,7 +26,7 @@ button.go{background:var(--red);border-color:var(--red);color:#fff}button.go:hov
 button.dark{background:var(--ink);color:#fff}button.dark:hover{background:#38354d}
 :focus-visible{outline:3px solid var(--sea);outline-offset:2px}
 input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:#fff}
-select{width:auto}#stage select{border-color:var(--ink)}
+select{width:auto}#stage select{border-color:#fff}#stage button{background:var(--sun);color:var(--ink);border-color:var(--sun)}#stage :focus-visible{outline-color:#fff}
 label{display:block;font-weight:600;font-size:15px}label>*{margin-top:4px;font-weight:400}
 form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .wide{grid-column:1/-1}
@@ -88,12 +89,13 @@ video{max-width:100%;max-height:60vh;border-radius:12px;display:block;margin-top
 <p>Makes an MP4 to post or send, with no sound. You can add music when you post it.</p>
 <button id="rec" class="go" disabled>Make video</button>
 <div id="vidbox"></div>
-<p style="margin-top:28px;font-size:15px;color:var(--soft)">Trips are remembered in this browser only. Routes are drawn, and distances measured, as direct lines between cities, not the actual road, rail or flight path. Map: Natural Earth. Cities: GeoNames, CC BY.</p>
+<p style="margin-top:28px;font-size:15px;color:var(--soft)">Trips are remembered in this browser only. Routes are drawn, and distances measured, as direct lines between cities, not the actual road, rail or flight path. Satellite and night imagery: NASA. Borders: Natural Earth. Cities: GeoNames, CC BY.</p>
 </section></main>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
+<script src="globe.js"></script>
 <script src="vehicles.js"></script>
 <script src="app.js"></script>
 </body></html>
