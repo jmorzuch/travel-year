@@ -210,7 +210,7 @@ $('scrub').oninput=e=>{if(recording)return;playing=false;T=e.target.value/1000*T
 const icon=m=>{const k=document.createElement('canvas');k.width=156;k.height=96;const c=k.getContext('2d');drawVeh(c,m,78,m==='plane'?48:54,m==='plane'?92:122,0);k.setAttribute('aria-hidden','true');return k};
 for(const m in MODES){const l=document.createElement('label'),i=document.createElement('input');i.type='radio';i.name='mode';i.value=m;i.id='m-'+m;i.checked=m==='plane';l.append(i,icon(m),MODES[m]);$('modes').append(l)}
 for(const k in CATS){const l=document.createElement('label'),i=document.createElement('input');i.type='radio';i.name='cat';i.value=k;i.id='c-'+k;i.checked=k==='vacation';l.style.setProperty('--c',CATS[k][2]);l.append(i,CATS[k][0]);$('cats').append(l)}
-const say=(t,err,undo)=>{const m=$('msg');m.textContent=t;m.className=err?'err':'';if(undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=()=>{undo();say('Restored.')};m.append(b)}};
+const say=(t,err,undo,to='msg')=>{const m=$(to);m.textContent=t;m.className=err?'err':'';if(undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=()=>{undo();say('Restored.',0,null,to)};m.append(b)}};
 const nice=d=>{const[y,m,k]=d.split('-');return`${MON[m-1].slice(0,3)} ${+k}, ${y}`};
 const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 function render(){
@@ -267,6 +267,35 @@ for(const k of['fmt','speed','unit']){$(k).value=S[k];$(k).onchange=e=>{S[k]=e.t
 
 for(const k in TUNES)$('music').add(new Option('♪ '+TUNES[k],k));$('music').value=tunesOk(S.music)?S.music:'none';
 $('music').onchange=e=>{S.music=e.target.value;save();if(S.music!=='none'&&world&&!playing)toggle();else wake()};
+
+/* ---------- saved trips ---------- */
+const SAVES='travelyear.saves',KEPT='Unsaved trips',note=(t,err,undo)=>say(t,err,undo,'savemsg');
+const saves=()=>{try{const a=JSON.parse(localStorage.getItem(SAVES));return Array.isArray(a)?a.filter(x=>x&&x.name&&Array.isArray(x.trips)):[]}catch{return[]}};
+const store=a=>{try{localStorage.setItem(SAVES,JSON.stringify(a));return true}catch{note('This browser could not save. Its storage may be full or turned off.',1);return false}finally{shelf()}};
+const snap=name=>({name,at:Date.now(),title:S.title,unit:S.unit,fmt:S.fmt,speed:S.speed,music:S.music,trips:structuredClone(S.trips)});
+const put=(a,x)=>[x,...a.filter(y=>y.name!==x.name)];
+// show whatever is in S everywhere on the page
+const showAll=()=>{$('title').value=S.title;for(const k of['fmt','speed','unit'])$(k).value=S[k];$('music').value=tunesOk(S.music)?S.music:'none';size();T=0;render();reset()};
+function shelf(){
+ const a=saves();$('noshelf').hidden=!!a.length;$('shelf').replaceChildren(...a.map(x=>{
+  const li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small'),w=document.createElement('div'),l=document.createElement('button'),z=document.createElement('button');
+  b.textContent=x.name;s.textContent=`${x.trips.length} ${x.trips.length===1?'trip':'trips'}, saved ${new Date(x.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}`;d.append(b,s);w.className='row';w.style.gap='0';
+  l.textContent='Load';z.textContent='Delete';l.setAttribute('aria-label',`Load ${x.name}`);z.setAttribute('aria-label',`Delete ${x.name}`);l.onclick=()=>load(x);
+  z.onclick=()=>{if(recording)return;const old=saves();if(store(old.filter(y=>y.name!==x.name)))note(`Deleted "${x.name}".`,0,()=>store(put(saves(),x)))};w.append(l,z);li.append(d,w);return li}))
+}
+function load(x){
+ if(recording)return note('Wait for the video to finish first.',1);
+ const was=structuredClone(S),a=saves(),key=t=>JSON.stringify([t.title,t.trips]);let kept='';
+ // trips on the map that aren't saved anywhere are set aside first, so loading never loses them
+ if(!S.sample&&S.trips.length&&!a.some(y=>key(y)===key(S))){let nm=KEPT,i=1;while(a.some(y=>y.name===nm))nm=`${KEPT} ${++i}`;if(!store(put(a,snap(nm))))return;kept=` The trips you had were not saved, so they are kept as "${nm}".`}
+ S={...S,title:x.title,trips:structuredClone(x.trips),sample:false};for(const k of['unit','fmt','speed','music'])if(x[k])S[k]=x[k];
+ showAll();$('savename').value=x.name.startsWith(KEPT)?'':x.name;playing=!reduce&&S.trips.length>0;btn();wake();
+ note(`Loaded "${x.name}".${kept}`,0,()=>{S=was;playing=false;showAll()})
+}
+$('saver').onsubmit=e=>{e.preventDefault();if(recording)return note('Wait for the video to finish first.',1);if(!S.trips.length)return note('Add a trip first, then save.',1);
+ const name=$('savename').value.trim()||S.title.trim();if(!name)return note('Type a name for these trips.',1);
+ const a=saves(),old=a.find(y=>y.name===name);if(store(put(a,snap(name)))){$('savename').value=name;note(old?`Updated "${name}".`:`Saved as "${name}".`,0,old&&(()=>store(put(saves(),old))))}};
+addEventListener('storage',e=>{if(e.key===SAVES)shelf()});shelf();
 
 /* ---------- video ---------- */
 // Frames are rendered one at a time and encoded, so the file is smooth however slow the computer is.

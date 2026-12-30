@@ -44,12 +44,13 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:600;font-size:15px;paddi
 .combo li{padding:9px 10px;border-radius:6px;cursor:pointer;font-weight:400;font-size:16px}
 .combo li small{color:var(--soft);font-size:14px}.combo li[aria-selected=true]{background:var(--sun)}
 #list{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+#shelf{list-style:none;margin:8px 0 0;padding:0}#shelf li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}#shelf b{font-weight:600;display:block;line-height:1.25;overflow-wrap:anywhere}#shelf small{color:var(--soft);font-size:14px}#shelf button{border:0;padding:0 10px;font-size:15px;background:none;text-decoration:underline}
 #list li{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 #list li.on{background:linear-gradient(90deg,#ffe9a8,#fff)}
 #list canvas{width:52px;height:32px}
 #list b{font-weight:600;display:block;line-height:1.25}#list small{color:var(--soft);font-size:14px}
 #list button{border:0;padding:0 10px;font-size:15px;background:none;text-decoration:underline}
-#msg{min-height:24px;font-weight:600;margin:10px 0 0}#msg button{min-height:32px;margin-left:8px;padding:0 10px}
+.msg{min-height:24px;font-weight:600;margin:10px 0 0}.msg button{min-height:32px;margin-left:8px;padding:0 10px}
 .err{color:#b3170e}
 video{max-width:100%;max-height:60vh;border-radius:12px;display:block;margin-top:10px}
 #vidbox:empty{display:none}summary{cursor:pointer;font-weight:600;min-height:44px;padding-top:10px}
@@ -80,11 +81,16 @@ video{max-width:100%;max-height:60vh;border-radius:12px;display:block;margin-top
 <label>Date<input type="date" id="date"></label>
 <div class="row" style="align-self:end"><button class="go" id="add">Add trip</button><button type="button" id="cancel" hidden>Cancel</button></div>
 </form>
-<div id="msg" role="status"></div>
+<div id="msg" class="msg" role="status"></div>
 <h2 id="count">Trips</h2>
 <p id="sample" hidden>These are sample trips. Clear them to start your own.</p>
 <ol id="list"></ol>
 <div class="row" style="margin-top:12px"><button id="back">Add a trip home</button><button id="clear">Clear all</button></div>
+<h2>Save and load</h2>
+<p>Save the trips on the map under a name, then load them again later. Saves stay in this browser.</p>
+<form id="saver" autocomplete="off"><input id="savename" maxlength="40" aria-label="Name for these trips" placeholder="Summer 2026"><div class="row"><button class="dark">Save trips</button></div></form>
+<div id="savemsg" class="msg" role="status"></div>
+<ul id="shelf"></ul><p id="noshelf" style="color:var(--soft)">Nothing saved yet.</p>
 <details><summary>Paste or copy a whole list</summary>
 <p>One trip per line: date | from | to | plane, train, car, bus or ferry | work, family or vacation. For a place that isn't in the search, use a name with coordinates, such as Cabin @ 44.27, -71.30.</p>
 <textarea id="bulk" rows="5" aria-label="Trip list" placeholder="2026-03-04 | Boston, MA | London | plane | work"></textarea>
@@ -93,7 +99,7 @@ video{max-width:100%;max-height:60vh;border-radius:12px;display:block;margin-top
 <p>Makes an MP4 to post or send, with the music you picked under the globe.</p>
 <button id="rec" class="go" disabled>Make video</button>
 <div id="vidbox"></div>
-<p style="margin-top:28px;font-size:15px;color:var(--soft)">Trips are remembered in this browser only. Routes are drawn, and distances measured, as direct lines between cities, not the actual road, rail or flight path. Satellite and night imagery: NASA. Borders: Natural Earth. Cities: GeoNames, CC BY.</p>
+<p style="margin-top:28px;font-size:15px;color:var(--soft)">Trips and saves are kept in this browser only. Clearing its site data removes them. Routes are drawn, and distances measured, as direct lines between cities, not the actual road, rail or flight path. Satellite and night imagery: NASA. Borders: Natural Earth. Cities: GeoNames, CC BY.</p>
 </section></main>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
