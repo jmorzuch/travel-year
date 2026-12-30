@@ -14,8 +14,9 @@ const EXTRA=[P('Bali','ID','',-8.65,115.22),P('Santorini','GR','',36.42,25.43),P
 
 let S={title:`My ${year} in travel`,trips:[],sample:true,unit:'mi',fmt:'1080x1920',speed:'1'};
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.trips))S={...S,...d};else throw 0}catch{S.trips=SAMPLE.map(([d,from,to,mode],i)=>({id:'s'+i,date:`${year}-${d}`,from,to,mode}))}
+const isSample=id=>/^s\d+$/.test(id);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-let cities=[],world=null,feats={},TL=null,T=0,playing=false,recording=false,editing=null,pick={from:null,to:null};
+let cities=[],townsReady=false,world=null,feats={},TL=null,T=0,playing=false,recording=false,editing=null,pick={from:null,to:null};
 
 /* ---------- geometry ---------- */
 const ll=p=>[p.lng,p.lat],dist=t=>d3.geoDistance(ll(t.from),ll(t.to))*KM;
@@ -36,7 +37,7 @@ const at=(g,s)=>{const x=clamp(s,0,1)*(g.pts.length-1),i=Math.min(g.pts.length-2
 /* ---------- timeline ---------- */
 function build(){
  const trips=[...S.trips].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0),segs=[];let t=0;
- const legs=trips.map(x=>{const g=legGeom(x);return{...x,g,km:g.a*KM,z:clamp(1.15/Math.max(g.a,.001),1,13)}});
+ const legs=trips.map(x=>{const g=legGeom(x);return{...x,g,km:g.a*KM,z:clamp(1.15/Math.max(g.a,.001),1,45)}});
  const raw=legs.reduce((s,l)=>s+clamp(1.7+l.g.a*1.5,1.9,4.2)+.9,0),k=raw>80?80/raw:1;
  const push=(type,d,x={})=>{segs.push({type,t0:t,t1:t+=d,...x})};
  push('intro',legs.length?2.4:1);
@@ -196,13 +197,16 @@ function render(){
 const setP=(k,p)=>{pick[k]=p;$(k).value=p?label(p):''};
 function reset(){editing=null;const z=S.trips.at(-1);setP('from',z?z.to:null);setP('to',null);$('date').value=z?z.date:today();$('ft').textContent='Add a trip';$('add').textContent='Add trip';$('cancel').hidden=true}
 $('cancel').onclick=reset;
-const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f'’.]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const ST=Object.fromEntries('AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA California|CO Colorado|CT Connecticut|DE Delaware|DC District of Columbia|FL Florida|GA Georgia|HI Hawaii|ID Idaho|IL Illinois|IN Indiana|IA Iowa|KS Kansas|KY Kentucky|LA Louisiana|ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|OK Oklahoma|OR Oregon|PA Pennsylvania|RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|VT Vermont|VA Virginia|WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming'.split('|').map(x=>[x.slice(0,2),x.slice(3)]));
+/* names to search by: "harrogate tn united states" and "harrogate tennessee united states" */
+const index=c=>{const n=cname(c.cc)+({US:' USA',GB:' UK'}[c.cc]||'');c.name=c.name.replace(', D.C.','');c.k=norm(c.name);c.full=norm(`${c.name} ${c.adm} ${n}`);c.alt=c.adm&&ST[c.adm]?norm(`${c.name} ${ST[c.adm]} ${n}`):c.full;return c};
 function search(q,n=8){
  const m=q.match(/^(.*?)@?\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
  if(m&&Math.abs(m[2])<=90&&Math.abs(m[3])<=180)return[P(m[1].trim()||'My place',nearCC(+m[3],+m[2]),'',+m[2],+m[3])];
- const s=norm(q);if(!s)return[];const [nmq,...rest]=q.split(',').map(norm),tail=rest.join(' ');const A=[],B=[];
- for(const c of cities){if(tail&&c.k.startsWith(nmq)){if(c.full.includes(tail))(c.k===nmq?A:B).push(c)}else if(!tail){if(c.k===s)A.push(c);else if(c.k.startsWith(s))B.push(c);else if(c.full.startsWith(s))B.push(c)}if(B.length>40&&!tail&&A.length>n)break}
- return[...A.slice(0,5),...B].slice(0,n).map(c=>P(c.name,c.cc,c.adm,c.lat,c.lng))
+ const s=norm(q);if(!s)return[];const [nmq,...rest]=q.split(',').map(norm),tail=rest.join(' ').trim(),tw=tail.split(' '),st=tw[0];const X=[],A=[],B=[];
+ for(const c of cities){if(tail&&c.k.startsWith(nmq)){const w=c.full.slice(c.k.length)+' '+c.alt.slice(c.k.length);if(tw.every(x=>w.includes(' '+x)))(c.k!==nmq?B:c.adm&&c.adm.toLowerCase()===st?X:A).push(c)}else if(!tail){if(c.k===s)A.push(c);else if(c.k.startsWith(s))B.push(c);else if(c.full.startsWith(s)||c.alt.startsWith(s))B.push(c)}if(B.length>40&&!tail&&A.length>n)break}
+ return[...X,...A.slice(0,5),...B].slice(0,n).map(c=>P(c.name,c.cc,c.adm,c.lat,c.lng))
 }
 const nearCC=(x,y)=>{for(const k in feats)if(k&&d3.geoContains(feats[k],[x,y]))return k;return''};
 function combo(k){
@@ -216,15 +220,15 @@ function combo(k){
 combo('from');combo('to');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),same=(a,b)=>a.lat===b.lat&&a.lng===b.lng;
 $('form').onsubmit=e=>{e.preventDefault();if(recording)return say('Wait for the video to finish first.',1);
- for(const k of['from','to'])if(!pick[k]){const r=search($(k).value);if(r[0])setP(k,r[0]);else{say(cities.length?`Pick a city for "${k==='from'?'From':'To'}".`:'City search is still loading.',1);$(k).focus();return}}
+ for(const k of['from','to'])if(!pick[k]){const r=search($(k).value);if(r[0])setP(k,r[0]);else{say(townsReady?`Pick a city for "${k==='from'?'From':'To'}".`:'City search is still loading.',1);$(k).focus();return}}
  if(same(pick.from,pick.to))return say('From and To are the same place.',1);if(!$('date').value)return say('Pick a date.',1);
- const t={id:editing||uid(),date:$('date').value,from:pick.from,to:pick.to,mode:document.querySelector('[name=mode]:checked').value};
+ const t={id:editing&&!isSample(editing)?editing:uid(),date:$('date').value,from:pick.from,to:pick.to,mode:document.querySelector('[name=mode]:checked').value};
  if(editing)S.trips=S.trips.map(x=>x.id===editing?t:x);else S.trips.push(t);const was=editing;
  render();const i=TL.legs.findIndex(l=>l.id===t.id),sg=TL.segs.find(s=>s.type==='leg'&&s.i===i);playing=!reduce;T=sg.t0+(reduce?(sg.t1-sg.t0)/2:0);btn();dirty=true;reset();$('date').value=t.date;if(!was)setP('from',t.to);say(was?'Trip saved.':'Trip added.');if(!was)$('to').focus({preventScroll:true})};
 $('back').onclick=()=>{if(recording)return;const a=S.trips[0],z=S.trips.at(-1);S.trips.push({id:uid(),date:z.date,from:z.to,to:a.from,mode:z.mode});render();reset();say('Trip home added. Edit it to change the date.')};
 $('clear').onclick=()=>{if(recording)return;const old=[...S.trips],o=S.sample;S.trips=[];S.sample=false;T=0;playing=false;render();reset();say('All trips cleared.',0,()=>{S.trips=old;S.sample=o;render();reset()})};
-$('imp').onclick=()=>{if(recording)return;const bad=[],ok=[];$('bulk').value.split('\n').forEach((l,n)=>{if(!l.trim())return;const[d,f,t,m='plane']=l.split(/[|\t]/).map(s=>s.trim()),a=f&&search(f)[0],b=t&&search(t)[0],D=new Date(d+'T12:00');if(!/^\d{4}-\d\d-\d\d$/.test(d)||isNaN(D)||!a||!b||same(a,b)||!Object.hasOwn(MODES,m.toLowerCase()))bad.push(n+1);else ok.push({id:uid(),date:d,from:a,to:b,mode:m.toLowerCase()})});
- if(ok.length){if(S.sample)S.trips=[];S.sample=false;S.trips.push(...ok);T=0;render();reset()}
+$('imp').onclick=()=>{if(recording)return;if(!townsReady)return say('City search is still loading. Try again in a moment.',1);const bad=[],ok=[];$('bulk').value.split('\n').forEach((l,n)=>{if(!l.trim())return;const[d,f,t,m='plane']=l.split(/[|\t]/).map(s=>s.trim()),a=f&&search(f)[0],b=t&&search(t)[0],D=new Date(d+'T12:00');if(!/^\d{4}-\d\d-\d\d$/.test(d)||isNaN(D)||!a||!b||same(a,b)||!Object.hasOwn(MODES,m.toLowerCase()))bad.push(n+1);else ok.push({id:uid(),date:d,from:a,to:b,mode:m.toLowerCase()})});
+ if(ok.length){if(S.sample)S.trips=S.trips.filter(t=>!isSample(t.id));S.sample=false;S.trips.push(...ok);T=0;render();reset()}
  say(`${ok.length} ${ok.length===1?'trip':'trips'} added.${bad.length?` Could not read line ${bad.join(', ')}.`:''}`,bad.length)};
 $('exp').onclick=async()=>{const x=S.trips.map(t=>[t.date,...[t.from,t.to].map(p=>`${p.name} @ ${p.lat}, ${p.lng}`),t.mode].join(' | ')).join('\n');try{await navigator.clipboard.writeText(x);say('Trips copied. Paste them here to restore them.')}catch{$('bulk').value=x;$('bulk').select();say('Your trips are in the box, ready to copy.')}};
 $('title').value=S.title;$('title').oninput=e=>{S.title=e.target.value;build();save();dirty=true};
@@ -271,10 +275,13 @@ async function start(d){
  if(d&&d.f){FIELDS.forEach(k=>$(k).value=d.f[k]||'');pick=d.pick||pick;if(d.mode)$('m-'+d.mode).checked=true;if(S.trips.some(t=>t.id===d.editing)){editing=d.editing;$('add').textContent='Save trip';$('ft').textContent='Edit trip';$('cancel').hidden=false}}
  window.claude?.hot?.snapshot?.(()=>({f:Object.fromEntries(FIELDS.map(k=>[k,$(k).value])),pick,editing,mode:document.querySelector('[name=mode]:checked').value}));
  try{const get=async(u,n=2)=>{try{const r=await fetch(u);if(!r.ok)throw Error(u);return await r.json()}catch(e){if(!n)throw e;await new Promise(r=>setTimeout(r,600));return get(u,n-1)}};
-  const cp=get('cities.json').then(a=>{cities=[...EXTRA,...a.map(c=>P(...c))];for(const c of cities){c.k=norm(c.name);c.full=norm(`${c.name} ${c.adm} ${cname(c.cc)}`)}});
+  const cp=get('cities.json').then(a=>{cities=[...EXTRA,...a.map(c=>P(...c))];cities.forEach(index)});
+  /* small towns: a bigger list, added in slices so the animation keeps moving */
+  const towns=async()=>{try{await cp;const a=await get('towns.json');for(let i=0;i<a.length;i+=4000){cities.push(...a.slice(i,i+4000).map(c=>index(P(...c))));await new Promise(r=>setTimeout(r))}}catch(e){console.error(e)}
+   townsReady=true;for(const k of['from','to'])if(document.activeElement===$(k)&&!pick[k]&&$(k).value)$(k).oninput()};
   await Promise.allSettled([700,600,500].map(w=>document.fonts.load(`${w} 40px Jost`)));
   const gp=makeGlobe().catch(e=>(console.error(e),null)),[w,w2]=await Promise.all([get('world.json'),get('world-far.json')]),o=w.objects.countries;outlines(w,w2);for(const g of o.geometries)if(g.id)feats[g.id]=topojson.feature(w,g);
-  globe=await gp;world=w;$('play').disabled=false;render();if(reduce)T=TL.segs[1]?(TL.segs[1].t0+TL.segs[1].t1)/2:0;else playing=true;btn();dirty=true;await cp
+  globe=await gp;world=w;$('play').disabled=false;render();if(reduce)T=TL.segs[1]?(TL.segs[1].t0+TL.segs[1].t1)/2:0;else playing=true;btn();dirty=true;await cp;towns()
  }catch(e){console.error(e);say('The map or city list did not load. Reload the page to try again.',1)}
 }
 requestAnimationFrame(tick);
