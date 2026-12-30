@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>My year in travel</title>
-<meta name="claude:search" content="A travel year in review maker, also known as a travel wrapped or travel map animator. Add trips by plane, train, car, bus or ferry, watch a vehicle travel each one across a spinning globe, then see a recap of distance, countries and cities. Exports a vertical, square or wide video. Realistic satellite globe with clouds, city lights and stars, and detailed vehicles.">
-<meta name="description" content="A travel year in review maker, also known as a travel wrapped or travel map animator. Add trips by plane, train, car, bus or ferry, watch a vehicle travel each one across a spinning globe, then see a recap of distance, countries and cities. Exports a vertical, square or wide video. Realistic satellite globe with clouds, city lights and stars, and detailed vehicles.">
+<meta name="claude:search" content="A travel year in review maker, also known as a travel wrapped or travel map animator. Add trips by plane, train, car, bus, ferry or cruise, watch a vehicle travel each one across a spinning globe, then see a recap of distance, countries and cities. Exports a vertical, square or wide video. Realistic satellite globe with clouds, city lights and stars, and detailed vehicles.">
+<meta name="description" content="A travel year in review maker, also known as a travel wrapped or travel map animator. Add trips by plane, train, car, bus, ferry or cruise, watch a vehicle travel each one across a spinning globe, then see a recap of distance, countries and cities. Exports a vertical, square or wide video. Realistic satellite globe with clouds, city lights and stars, and detailed vehicles.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap">
 <style>
@@ -31,7 +31,7 @@ label{display:block;font-weight:600;font-size:15px}label>*{margin-top:4px;font-w
 form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .wide{grid-column:1/-1}
 fieldset{border:0;padding:0;margin:0}legend{font-weight:600;font-size:15px;padding:0 0 4px}
-.modes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.modes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .modes label{margin:0;text-align:center;border:2px solid var(--line);border-radius:10px;padding:6px 2px;cursor:pointer;font-size:14px;position:relative}
 .modes input{position:absolute;opacity:0;inset:0;min-height:0;margin:0;cursor:pointer}
 .modes canvas{display:block;margin:0 auto;width:52px;height:32px}
@@ -56,6 +56,7 @@ video{max-width:100%;max-height:60vh;border-radius:12px;display:block;margin-top
 #vidbox:empty{display:none}summary{cursor:pointer;font-weight:600;min-height:44px;padding-top:10px}
 [hidden]{display:none!important}
 @media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}.stick{position:static}#cv{max-height:68vh}}
+@media(max-width:1100px){#modes{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:420px){.modes label{font-size:13px}.modes canvas{width:42px;height:26px}}
 </style></head><body>
 <main>
@@ -92,7 +93,7 @@ video{max-width:100%;max-height:60vh;border-radius:12px;display:block;margin-top
 <div id="savemsg" class="msg" role="status"></div>
 <ul id="shelf"></ul><p id="noshelf" style="color:var(--soft)">Nothing saved yet.</p>
 <details><summary>Paste or copy a whole list</summary>
-<p>One trip per line: date | from | to | plane, train, car, bus or ferry | work, family or vacation. For a place that isn't in the search, use a name with coordinates, such as Cabin @ 44.27, -71.30.</p>
+<p>One trip per line: date | from | to | plane, train, car, bus, ferry or cruise | work, family or vacation. For a place that isn't in the search, use a name with coordinates, such as Cabin @ 44.27, -71.30.</p>
 <textarea id="bulk" rows="5" aria-label="Trip list" placeholder="2026-03-04 | Boston, MA | London | plane | work"></textarea>
 <div class="row" style="margin-top:8px"><button id="imp">Add these trips</button><button id="exp">Copy my trips</button></div></details>
 <h2>Save as a video</h2>

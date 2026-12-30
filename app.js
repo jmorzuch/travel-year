@@ -1,6 +1,6 @@
 'use strict';{
 const $=i=>document.getElementById(i),RAD=Math.PI/180,KM=6371,MI=.621371;
-const MODES={plane:'Plane',train:'Train',car:'Car',bus:'Bus',ferry:'Ferry'};
+const MODES={plane:'Plane',train:'Train',car:'Car',bus:'Bus',ferry:'Ferry',cruise:'Cruise'};
 // a trip's category sets its color: name, bright color for the map, deeper color behind white text
 const CATS={work:['Work','#ff3b30','#cf2318'],family:['Family','#34d65c','#1b7f3b'],vacation:['Vacation','#2f9bff','#1565c0']},catOf=t=>Object.hasOwn(CATS,t.cat||'')?t.cat:'vacation';
 const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -12,7 +12,9 @@ const P=(name,cc,adm,lat,lng)=>({name,cc,adm,lat,lng});
 const NYC=P('New York City','US','NY',40.71,-74.01),LON=P('London','GB','',51.51,-.13),PAR=P('Paris','FR','',48.85,2.35),NCE=P('Nice','FR','',43.7,7.27),TYO=P('Tokyo','JP','',35.69,139.69),KYO=P('Kyoto','JP','',35.02,135.75),LAX=P('Los Angeles','US','CA',34.05,-118.24),LAS=P('Las Vegas','US','NV',36.17,-115.14);
 const SAMPLE=[['02-12',NYC,LON,'plane','vacation'],['02-16',LON,PAR,'train','vacation'],['02-20',PAR,NCE,'car','vacation'],['02-25',NCE,NYC,'plane','vacation'],['06-03',NYC,LAX,'plane','work'],['06-07',LAX,LAS,'car','work'],['06-11',LAS,NYC,'plane','work'],['10-05',NYC,TYO,'plane','family'],['10-10',TYO,KYO,'train','family'],['10-16',KYO,TYO,'train','family'],['10-18',TYO,NYC,'plane','family']];
 // Popular places GeoNames files under another name
-const EXTRA=[P('Bali','ID','',-8.65,115.22),P('Santorini','GR','',36.42,25.43),P('Mykonos','GR','',37.45,25.33),P('Maldives','MV','',4.18,73.51),P('Maui','US','HI',20.89,-156.47),P('Queenstown','NZ','',-45.03,168.66),P('Yellowstone','US','WY',44.46,-110.83),P('Grand Canyon','US','AZ',36.06,-112.14),P('Machu Picchu','PE','',-13.16,-72.54),P('Amalfi','IT','',40.63,14.6),P('Phuket','TH','',7.89,98.4),P('Tulum','MX','',20.21,-87.47)];
+const EXTRA=[P('Bali','ID','',-8.65,115.22),P('Santorini','GR','',36.42,25.43),P('Mykonos','GR','',37.45,25.33),P('Maldives','MV','',4.18,73.51),P('Maui','US','HI',20.89,-156.47),P('Queenstown','NZ','',-45.03,168.66),P('Yellowstone','US','WY',44.46,-110.83),P('Grand Canyon','US','AZ',36.06,-112.14),P('Machu Picchu','PE','',-13.16,-72.54),P('Amalfi','IT','',40.63,14.6),P('Phuket','TH','',7.89,98.4),P('Tulum','MX','',20.21,-87.47),
+ // cruise stops
+ P('Skagway','US','AK',59.46,-135.31),P('Glacier Bay','US','AK',58.67,-136.9),P('Port Canaveral','US','FL',28.41,-80.63),P('Grand Cayman','KY','',19.29,-81.38),P('St. Thomas','VI','',18.34,-64.93),P('St. Maarten','SX','',18.02,-63.05),P('Aruba','AW','',12.52,-70.04),P('Curaçao','CW','',12.11,-68.93),P('Bermuda','BM','',32.29,-64.78),P('Barbados','BB','',13.1,-59.61),P('St. Lucia','LC','',14.01,-60.99),P('Antigua','AG','',17.12,-61.85),P('St. Kitts','KN','',17.3,-62.72),P('Jamaica','JM','',18.41,-77.1),P('Roatán','HN','',16.32,-86.54),P('Costa Maya','MX','',18.73,-87.7),P('Labadee','HT','',19.79,-72.25),P('CocoCay','BS','',25.82,-77.94),P('Half Moon Cay','BS','',24.58,-75.95),P('Grand Turk','TC','',21.46,-71.14),P('Bora Bora','PF','',-16.5,-151.74),P('Geiranger','NO','',62.1,7.21)];
 
 let S={title:`My ${year} in travel`,trips:[],sample:true,unit:'mi',fmt:'1080x1920',speed:'1',music:'sunny'};
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.trips))S={...S,...d};else throw 0}catch{S.trips=SAMPLE.map(([d,from,to,mode,cat],i)=>({id:'s'+i,date:`${year}-${d}`,from,to,mode,cat}))}
@@ -31,7 +33,7 @@ function legGeom(t){
  const dx=(t.to.lng-t.from.lng+540)%360-180,dy=t.to.lat-t.from.lat,L=Math.hypot(dx*cosl(t.from.lat),dy)||1;
  for(let i=0;i<=N;i++){const s=i/N,p=f(s);let h=0;
   if(t.mode==='plane')h=Math.sin(Math.PI*s)*Math.min(.24,a*.17);
-  else if(a<.6){const w=(t.mode==='ferry'?Math.sin(Math.PI*s)*.1:Math.sin(2*Math.PI*s)*(t.mode==='train'?.035:.06))*a/RAD;p[0]+=-dy/L*w/cosl(p[1]);p[1]+=dx*cosl(t.from.lat)/L*w}
+  else if(a<.6){const w=(SHIP[t.mode]?Math.sin(Math.PI*s)*.1:Math.sin(2*Math.PI*s)*(t.mode==='train'?.035:.06))*a/RAD;p[0]+=-dy/L*w/cosl(p[1]);p[1]+=dx*cosl(t.from.lat)/L*w}
   pts.push([p[0],p[1],h])}
  return{a,pts,f}
 }
@@ -109,7 +111,7 @@ function draw(c,W,H,t){
  legs.forEach((l,i)=>{if(i>o.leg)return;const s=i===o.leg?o.prog:1;if(s<=0)return;const now=i===o.leg&&!o.out,f=now?1:.66,col=CATS[catOf(l)][1];
   if(l.mode==='plane'&&!o.out){trace(l,s,true);st('#000814',7*u*f,.2)}
   trace(l,s);st(col,30*u*f,.13);st(col,17*u*f,.24);
-  if(l.mode==='ferry')st('#fff',6*u*f,1,[4*u,17*u*f]);
+  if(SHIP[l.mode])st('#fff',6*u*f,1,[4*u,17*u*f]);
   else if(l.mode==='train'){st('#0d1b2a',11*u*f,.9);c.lineCap='butt';st(col,6.5*u*f,1,[13*u*f,9*u*f]);c.lineCap='round'}
   else{st(l.mode==='plane'?col:'#0d1b2a',l.mode==='plane'?8*u*f:12*u*f,l.mode==='plane'?1:.75);if(l.mode==='plane')st('#fff',3*u*f,.85);else st(col,7*u*f)}});
  const dots=new Map();legs.forEach((l,i)=>{if(i<=o.leg||(!i))dots.set(l.from.name+l.from.lat,l.from);if(i<=o.leg)dots.set(l.to.name+l.to.lat,l.to)});
@@ -125,9 +127,9 @@ function draw(c,W,H,t){
   if(L.mode==='plane'){
    const g=pj(at(L.g,s),0);if(g[2]){c.save();c.translate(g[0]+size*.05,g[1]+size*.1);c.rotate(ang(s));c.fillStyle='#000814';for(const[a,b,al]of[[.5,.13,.16],[.4,.08,.2]]){c.globalAlpha=al;c.beginPath();c.ellipse(0,0,size*a,size*b,0,0,7);c.fill()}c.restore()}
    const n=16,span=Math.min(s,.24),nx=ang(s)+Math.PI/2;for(const side of[-1,1])for(let i=0;i<n;i++){const a=pj(at(L.g,s-span*(1-i/n))),b=pj(at(L.g,s-span*(1-(i+1)/n)));if(!a[2]||!b[2])continue;const ox=Math.cos(nx)*size*.13*side,oy=Math.sin(nx)*size*.13*side;c.beginPath();c.moveTo(a[0]+ox,a[1]+oy);c.lineTo(b[0]+ox,b[1]+oy);c.lineCap='butt';st('#fff',(9-5*i/n)*u,.5*(i/n)**1.6)}c.lineCap='round'}
-  if(L.mode==='ferry'&&q[2]){const a=ang(s),d=Math.cos(a)<0?-1:1;for(let i=1;i<6;i++){c.beginPath();c.ellipse(q[0]-d*(size*.3+i*17*u),q[1]+size*.17,(16+i*7)*u,(4+i*1.4)*u,0,0,7);st('#fff',3*u,.55-i*.09)}}
+  if(SHIP[L.mode]&&q[2]){const a=ang(s),d=Math.cos(a)<0?-1:1;for(let i=1;i<6;i++){c.beginPath();c.ellipse(q[0]-d*(size*.3+i*17*u),q[1]+size*.17,(16+i*7)*u,(4+i*1.4)*u,0,0,7);st('#fff',3*u,.55-i*.09)}}
   if(L.mode==='train')for(const k of[3,2,1]){const b=s-k*size*.7/len;if(b>0){const w=pj(at(L.g,b));if(w[2])drawVeh(c,'wagon',w[0],w[1],size,ang(b))}}
-  if(q[2])drawVeh(c,L.mode,q[0],q[1]+(L.mode==='ferry'?Math.sin(t*5)*4*u-10*u:0),size,ang(s)+(L.mode==='plane'?Math.sin(t*1.7)*.025:0));
+  if(q[2])drawVeh(c,L.mode,q[0],q[1]+(SHIP[L.mode]?Math.sin(t*5)*4*u-10*u:0),size,ang(s)+(L.mode==='plane'?Math.sin(t*1.7)*.025:0));
   nm(L.from,1);nm(L.to,1)
  }else if(o.seg.type==='gap')nm(L.to,1);
  // cards
@@ -210,7 +212,7 @@ $('scrub').oninput=e=>{if(recording)return;playing=false;T=e.target.value/1000*T
 const icon=m=>{const k=document.createElement('canvas');k.width=156;k.height=96;const c=k.getContext('2d');drawVeh(c,m,78,m==='plane'?48:54,m==='plane'?92:122,0);k.setAttribute('aria-hidden','true');return k};
 for(const m in MODES){const l=document.createElement('label'),i=document.createElement('input');i.type='radio';i.name='mode';i.value=m;i.id='m-'+m;i.checked=m==='plane';l.append(i,icon(m),MODES[m]);$('modes').append(l)}
 for(const k in CATS){const l=document.createElement('label'),i=document.createElement('input');i.type='radio';i.name='cat';i.value=k;i.id='c-'+k;i.checked=k==='vacation';l.style.setProperty('--c',CATS[k][2]);l.append(i,CATS[k][0]);$('cats').append(l)}
-const say=(t,err,undo,to='msg')=>{const m=$(to);m.textContent=t;m.className=err?'err':'';if(undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=()=>{undo();say('Restored.',0,null,to)};m.append(b)}};
+const say=(t,err,undo,to='msg')=>{const m=$(to);m.textContent=t;m.className=err?'msg err':'msg';if(undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=()=>{undo();say('Restored.',0,null,to)};m.append(b)}};
 const nice=d=>{const[y,m,k]=d.split('-');return`${MON[m-1].slice(0,3)} ${+k}, ${y}`};
 const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 function render(){

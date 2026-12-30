@@ -47,8 +47,25 @@ const VEH={
   for(let x=-26;x<26;x+=8)glass(c,x,-29,5.5,5,1);for(let x=-37;x<36;x+=9)glass(c,x,-15.5,6,6,1.5);
   shape(c,'M-55 -5L60 -5Q52 18 38 20L-42 20Q-52 18 -55 -5Z',lg(c,0,-5,0,20,'#2a6f9f','#123f63','#0a2238'));
   shape(c,'M-51 11L50.5 11Q46 19 38 20L-42 20Q-49 18.6 -51 11Z','#c3241a',false);c.fillStyle='rgba(255,255,255,.85)';c.fillRect(-52,-1,109,1.8);
-  c.fillStyle='rgba(255,255,255,.9)';c.beginPath();c.moveTo(-64,21);for(let i=0;i<=12;i++)c.quadraticCurveTo(-59+i*10.4,15.5,-54+i*10.4,20);c.quadraticCurveTo(20,29,-64,21);c.fill()}
+  c.fillStyle='rgba(255,255,255,.9)';c.beginPath();c.moveTo(-64,21);for(let i=0;i<=12;i++)c.quadraticCurveTo(-59+i*10.4,15.5,-54+i*10.4,20);c.quadraticCurveTo(20,29,-64,21);c.fill()},
+ cruise(c){ // ocean liner: stacked balcony decks, lifeboats, winged funnel, water slide
+  c.translate(1,2.8);c.scale(.86,.86);
+  shape(c,'M-37 -41L-33 -59L-20 -59L-17 -41Z',lg(c,-37,0,-17,0,'#3aa0e8','#1767ad','#0b3f73'));shape(c,'M-44 -56L-33 -62L-17 -62L-20 -57L-38 -54Z',lg(c,0,-62,0,-54,'#ffd75e','#f0a51c'));
+  c.fillStyle='#fff';c.fillRect(-34.6,-50,16.2,2.6);
+  c.strokeStyle='#ff7a3d';c.lineWidth=2.6;c.beginPath();c.moveTo(-9,-41);c.bezierCurveTo(-12,-56,3,-55,1,-48);c.bezierCurveTo(-1,-43,11,-44,10,-39);c.stroke();c.strokeStyle=EDGE;c.lineWidth=1.3;
+  shape(c,'M23 -39L25 -49L29 -49L31 -39Z',lg(c,0,-49,0,-39,'#fff','#cbd6df'));c.beginPath();c.arc(27,-52.5,4.4,0,7);c.fillStyle=lg(c,23,-57,31,-48,'#fff','#b9c7d3');c.fill();c.stroke();
+  shape(c,'M-46 -39L31 -39L36 -32L-48 -32Z',lg(c,0,-39,0,-32,'#ffffff','#d5dfe7'));
+  shape(c,'M-50 -32L37 -32L43 -23L-52 -23Z',lg(c,0,-32,0,-23,'#ffffff','#d5dfe7'));
+  shape(c,'M-53 -23L44 -23L49 -13L-54 -13Z',lg(c,0,-23,0,-13,'#ffffff','#cbd6df'));
+  shape(c,'M25 -37.4L30.4 -37.4L34 -33.2L25 -33.2Z','#1f4e72',false);
+  for(const[y,x0,x1]of[[-37.4,-42,22],[-30.2,-47,34],[-20.8,-50,40]])for(let x=x0;x<x1;x+=6.2){c.fillStyle=lg(c,x,y,x,y+5,'#8cc3e6','#27587d');c.fillRect(x,y,4.6,4.6);c.fillStyle='rgba(255,255,255,.8)';c.fillRect(x,y+2.9,4.6,.8)}
+  for(let x=-42;x<34;x+=15)box(c,x,-14.4,11,4.4,2.2,lg(c,0,-14.4,0,-10,'#ffb14a','#e86a12'));
+  shape(c,'M-57 -10L50 -10L66 -13Q58 14 44 20L-46 20Q-56 16 -57 -10Z',lg(c,0,-12,0,20,'#ffffff','#eef3f7',[.6,'#cfdae3'],'#9fb0be'));
+  shape(c,'M-56.6 4L56.6 4Q51 16 44 20L-46 20Q-55 16 -56.6 4Z',lg(c,0,4,0,20,'#1d6fb8','#0a3157'),false);c.fillStyle='#ffc84a';c.fillRect(-56.6,2.2,114,1.9);
+  c.fillStyle='#2c5677';for(let x=-50;x<48;x+=5.6){c.beginPath();c.arc(x,-4,1.25,0,7);c.fill()}
+  c.fillStyle='rgba(255,255,255,.92)';c.beginPath();c.moveTo(-66,21);for(let i=0;i<=12;i++)c.quadraticCurveTo(-61+i*10.6,15.5,-56+i*10.6,20);c.quadraticCurveTo(20,29,-66,21);c.fill()}
 };
+const SHIP={ferry:1,cruise:1};
 const SPR={},SK=4;
 function sprite(k){
  if(SPR[k])return SPR[k];const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=b.width=b.height=150*SK;
@@ -56,6 +73,6 @@ function sprite(k){
  c=b.getContext('2d');c.shadowColor='rgba(0,8,20,.55)';c.shadowBlur=5*SK;c.shadowOffsetY=2.5*SK;c.drawImage(a,0,0);return SPR[k]=b}
 function drawVeh(c,kind,x,y,size,ang){
  c.save();c.translate(x,y);
- if(kind==='ferry'){if(Math.cos(ang)<0)c.scale(-1,1)}else{c.rotate(ang);if(kind!=='plane'&&Math.cos(ang)<0)c.scale(1,-1)}
+ if(SHIP[kind]){if(Math.cos(ang)<0)c.scale(-1,1)}else{c.rotate(ang);if(kind!=='plane'&&Math.cos(ang)<0)c.scale(1,-1)}
  const s=size*1.5;c.imageSmoothingQuality='high';c.drawImage(sprite(kind),-s/2,-s/2,s,s);c.restore()
 }
