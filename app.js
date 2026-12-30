@@ -14,7 +14,7 @@ const SAMPLE=[['02-12',NYC,LON,'plane','vacation'],['02-16',LON,PAR,'train','vac
 // Popular places GeoNames files under another name
 const EXTRA=[P('Bali','ID','',-8.65,115.22),P('Santorini','GR','',36.42,25.43),P('Mykonos','GR','',37.45,25.33),P('Maldives','MV','',4.18,73.51),P('Maui','US','HI',20.89,-156.47),P('Queenstown','NZ','',-45.03,168.66),P('Yellowstone','US','WY',44.46,-110.83),P('Grand Canyon','US','AZ',36.06,-112.14),P('Machu Picchu','PE','',-13.16,-72.54),P('Amalfi','IT','',40.63,14.6),P('Phuket','TH','',7.89,98.4),P('Tulum','MX','',20.21,-87.47)];
 
-let S={title:`My ${year} in travel`,trips:[],sample:true,unit:'mi',fmt:'1080x1920',speed:'1'};
+let S={title:`My ${year} in travel`,trips:[],sample:true,unit:'mi',fmt:'1080x1920',speed:'1',music:'sunny'};
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.trips))S={...S,...d};else throw 0}catch{S.trips=SAMPLE.map(([d,from,to,mode,cat],i)=>({id:'s'+i,date:`${year}-${d}`,from,to,mode,cat}))}
 const isSample=id=>/^s\d+$/.test(id);
 S.trips.forEach(t=>{if(!t.cat)t.cat=isSample(t.id)?SAMPLE[t.id.slice(1)]?.[4]||'vacation':'vacation'});
@@ -171,16 +171,38 @@ function recap(c,W,H,u,wide,s){
 }
 const cv=$('cv'),cx2=cv.getContext('2d');
 const size=()=>{const[w,h]=S.fmt.split('x').map(Number),k=2/3;if(cv.width!==w*k||cv.height!==h*k){cv.width=w*k;cv.height=h*k}};
+/* ---------- music ---------- */
+// While a tune plays it is the clock, so picture and sound can't drift apart. Sound starts only after the person presses something that plays.
+const tunes={};let AC=null,song=null;
+const tune=async k=>{const x=tunes[k]??={};x.p??=makeTune(k).then(b=>x.b=b).catch(e=>{x.p=null;throw e});return x.p};
+const wake=()=>{try{AC??=new AudioContext();AC.resume()}catch(e){console.error(e)}};
+const hush=()=>{if(!song)return;const{n,g}=song;song=null;const t=AC.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,.012);n.stop(t+.08)};
+// one looping player, from `pos` seconds in, fading out as the animation ends
+function player(A,b,at,pos,total){const n=A.createBufferSource(),g=A.createGain(),fade=Math.min(2.5,total/3);n.buffer=b;n.loop=true;n.connect(g);g.connect(A.destination);
+ const v=clamp((total-pos)/fade,0,1);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+.02);if(total-pos>fade)g.gain.setValueAtTime(1,at+total-pos-fade);g.gain.linearRampToValueAtTime(0,at+Math.max(.03,total-pos));n.start(at,pos%b.duration);return{n,g}}
+const songId=()=>S.music+S.speed+'/'+TL.dur;
+// is the current tune still the right one, in the right place? a scrub or an edit moves T, and then it has to restart
+const inStep=()=>song&&song.id===songId()&&song.T===T&&AC.state==='running';
+function follow(){
+ if(!AC)return;const k=S.music;if(!playing||recording||!tunesOk(k)||document.hidden)return hush();
+ if(AC.state!=='running')return;const b=tunes[k]?.b;if(!b){hush();if(!tunes[k]?.p)tune(k).catch(e=>{console.error(e);S.music='none';$('music').value='none';say('The music could not be played in this browser.',1)});return}
+ const sp=Number(S.speed),pos=T/sp,total=TL.dur/sp,now=AC.currentTime;
+ if(inStep())return;
+ hush();if(total-pos>.1)song={...player(AC,b,now,pos,total),id:songId(),pos,at:now,T}
+}
+const tunesOk=k=>Object.hasOwn(TUNES,k||'');
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()});
 let dirty=true,last=0,onRow=-2;
 function tick(now){
  const dt=Math.min(.1,(now-last)/1000);last=now;
- if(playing&&TL){T+=dt*Number(S.speed);if(T>=TL.dur){T=TL.dur;playing=false;btn()}dirty=true}
+ if(playing&&TL){if(inStep())T=song.T=Math.max(T,(song.pos+AC.currentTime-song.at)*Number(S.speed));else T+=dt*Number(S.speed);if(T>=TL.dur){T=TL.dur;playing=false;btn()}dirty=true}
+ follow();
  if(dirty&&world){dirty=false;draw(cx2,cv.width,cv.height,T);if(document.activeElement!==$('scrub')||playing)$('scrub').value=T/TL.dur*1000;
   const s=state(T),r=s.seg.type==='leg'?TL.legs[s.leg].id:null;if(r!==onRow){onRow=r;for(const li of $('list').children)li.classList.toggle('on',li.dataset.id===r)}}
  requestAnimationFrame(tick)
 }
 const btn=()=>$('play').textContent=playing?'Pause':T>=(TL?.dur||1)?'Replay':'Play';
-const toggle=()=>{if(recording||!world)return;if(!playing&&T>=TL.dur)T=0;playing=!playing;btn();dirty=true};
+const toggle=()=>{if(recording||!world)return;wake();if(!playing&&T>=TL.dur)T=0;playing=!playing;btn();dirty=true};
 $('play').onclick=toggle;cv.onclick=toggle;
 $('scrub').oninput=e=>{if(recording)return;playing=false;T=e.target.value/1000*TL.dur;btn();dirty=true};
 
@@ -231,7 +253,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),same
 $('form').onsubmit=e=>{e.preventDefault();if(recording)return say('Wait for the video to finish first.',1);
  for(const k of['from','to'])if(!pick[k]){const r=search($(k).value);if(r[0])setP(k,r[0]);else{say(townsReady?`Pick a city for "${k==='from'?'From':'To'}".`:'City search is still loading.',1);$(k).focus();return}}
  if(same(pick.from,pick.to))return say('From and To are the same place.',1);if(!$('date').value)return say('Pick a date.',1);
- const t={id:editing&&!isSample(editing)?editing:uid(),date:$('date').value,from:pick.from,to:pick.to,mode:document.querySelector('[name=mode]:checked').value,cat:document.querySelector('[name=cat]:checked').value};
+ wake();const t={id:editing&&!isSample(editing)?editing:uid(),date:$('date').value,from:pick.from,to:pick.to,mode:document.querySelector('[name=mode]:checked').value,cat:document.querySelector('[name=cat]:checked').value};
  if(editing)S.trips=S.trips.map(x=>x.id===editing?t:x);else S.trips.push(t);const was=editing;
  render();const i=TL.legs.findIndex(l=>l.id===t.id),sg=TL.segs.find(s=>s.type==='leg'&&s.i===i);playing=!reduce;T=sg.t0+(reduce?(sg.t1-sg.t0)/2:0);btn();dirty=true;reset();$('date').value=t.date;if(!was)setP('from',t.to);say(was?'Trip saved.':'Trip added.');if(!was)$('to').focus({preventScroll:true})};
 $('back').onclick=()=>{if(recording)return;const a=S.trips[0],z=S.trips.at(-1);S.trips.push({id:uid(),date:z.date,from:z.to,to:a.from,mode:z.mode,cat:catOf(z)});render();reset();say('Trip home added. Edit it to change the date.')};
@@ -243,6 +265,9 @@ $('exp').onclick=async()=>{const x=S.trips.map(t=>[t.date,...[t.from,t.to].map(p
 $('title').value=S.title;$('title').oninput=e=>{S.title=e.target.value;build();save();dirty=true};
 for(const k of['fmt','speed','unit']){$(k).value=S[k];$(k).onchange=e=>{S[k]=e.target.value;size();render()}}
 
+for(const k in TUNES)$('music').add(new Option('♪ '+TUNES[k],k));$('music').value=tunesOk(S.music)?S.music:'none';
+$('music').onchange=e=>{S.music=e.target.value;save();if(S.music!=='none'&&world&&!playing)toggle();else wake()};
+
 /* ---------- video ---------- */
 // Frames are rendered one at a time and encoded, so the file is smooth however slow the computer is.
 const FPS=30;
@@ -252,11 +277,14 @@ $('rec').onclick=async()=>{
  const[W,H]=S.fmt.split('x').map(Number),base={width:W,height:H,bitrate:9e6,framerate:FPS};let cfg=null,kind='avc';
  for(const codec of['avc1.640028','avc1.4d0028','avc1.42e028','vp09.00.40.08']){try{const c={...base,codec};if((await VideoEncoder.isConfigSupported(c)).supported){cfg=c;kind=codec.startsWith('vp')?'vp9':'avc';break}}catch{}}
  if(!cfg)return fail('This browser cannot make videos. Try current Chrome, Edge or Safari.');
+ // sound: AAC plays everywhere; Opus is the fallback where the browser can't write AAC
+ let snd=null,note='';if(tunesOk(S.music)){if(window.AudioEncoder)for(const[codec,name]of[['mp4a.40.2','aac'],['opus','opus']]){const c={codec,sampleRate:SR,numberOfChannels:2,bitrate:160000};try{if((await AudioEncoder.isConfigSupported(c)).supported){snd={c,name};break}}catch{}}
+  note=!snd?' This browser cannot add the music, so it has no sound. Chrome, Edge or Safari can.':snd.name==='opus'?' Its music may not play in every app. For the widest support, make it in Chrome, Edge or Safari on Windows, Mac or a phone.':''}
  const job=recording={stop:false},box=$('vidbox');box.replaceChildren();playing=false;btn();say('');
- const lock=['fmt','speed','unit','scrub','play','clear','back','add','imp','title'].map($).concat([...$('list').querySelectorAll('button')]);lock.forEach(e=>e.disabled=true);
- let enc,blob=null;
+ const lock=['fmt','speed','unit','music','scrub','play','clear','back','add','imp','title'].map($).concat([...$('list').querySelectorAll('button')]);lock.forEach(e=>e.disabled=true);
+ let enc,aen,blob=null;
  try{
-  const k=document.createElement('canvas');k.width=W;k.height=H;const c=k.getContext('2d',{willReadFrequently:true}),target=new Mp4Muxer.ArrayBufferTarget(),mux=new Mp4Muxer.Muxer({target,video:{codec:kind,width:W,height:H,frameRate:FPS},fastStart:'in-memory'});
+  const k=document.createElement('canvas');k.width=W;k.height=H;const c=k.getContext('2d',{willReadFrequently:true}),target=new Mp4Muxer.ArrayBufferTarget(),mux=new Mp4Muxer.Muxer({target,video:{codec:kind,width:W,height:H,frameRate:FPS},...(snd?{audio:{codec:snd.name,numberOfChannels:2,sampleRate:SR}}:{}),fastStart:'in-memory'});
   let bad=null;enc=new VideoEncoder({output:(a,m)=>mux.addVideoChunk(a,m),error:e=>bad=e});enc.configure(cfg);
   const sp=Number(S.speed),n=Math.ceil(TL.dur/sp*FPS);let seen=performance.now();
   for(let i=0;i<=n;i++){
@@ -265,16 +293,21 @@ $('rec').onclick=async()=>{
    while(enc.encodeQueueSize>6&&!bad)await new Promise(r=>setTimeout(r,4));
    if(performance.now()-seen>120){$('rec').textContent=`Making video ${Math.round(i/n*100)}%. Stop`;T=t;dirty=true;await new Promise(r=>setTimeout(r));seen=performance.now()}
   }
+  if(!job.stop&&snd){
+   const total=(n+1)/FPS,A=new OfflineAudioContext(2,Math.ceil(total*SR),SR);player(A,await tune(S.music),0,0,TL.dur/sp);const b=await A.startRendering(),L=b.getChannelData(0),R=b.getChannelData(1);
+   aen=new AudioEncoder({output:(a,m)=>mux.addAudioChunk(a,m),error:e=>bad=e});aen.configure(snd.c);
+   for(let i=0;i<b.length&&!bad;i+=4800){const z=Math.min(4800,b.length-i),d=new Float32Array(z*2);d.set(L.subarray(i,i+z));d.set(R.subarray(i,i+z),z);const a=new AudioData({format:'f32-planar',sampleRate:SR,numberOfFrames:z,numberOfChannels:2,timestamp:Math.round(i/SR*1e6),data:d});aen.encode(a);a.close()}
+   if(bad)throw bad;await aen.flush()}
   if(!job.stop){await enc.flush();if(bad)throw bad;mux.finalize();blob=new Blob([target.buffer],{type:'video/mp4'})}
  }catch(e){console.error(e);fail('The video could not be made. Try the square shape, or another browser.')}
- try{enc?.close()}catch{}
+ try{enc?.close()}catch{}try{aen?.close()}catch{}
  recording=false;lock.forEach(e=>e.disabled=false);$('rec').textContent='Make video';render();if(job.stop)say('Stopped.');if(!blob)return;
  const v=document.createElement('video');v.controls=true;v.playsInline=true;v.src=URL.createObjectURL(blob);box.append(v);
  const name=`${norm(S.title).replace(/ /g,'-')||'travel-year'}.mp4`,dl=window.claude?.use?await window.claude.use('downloads'):null;
  if(dl){const b=document.createElement('button');b.className='dark';b.style.marginTop='10px';b.textContent='Save video';b.onclick=async()=>{try{await dl.save({filename:name,data:blob});say('Video saved.')}catch{fail('The video was not saved.')}};box.append(b)}
  else if(!window.claude){const a=document.createElement('a');a.href=v.src;a.download=name;a.textContent='Save video';box.append(a)}
  else{const p=document.createElement('p');p.textContent='Saving files is not available in this view. Open the page on claude.ai while signed in to save.';box.append(p)}
- say('Your video is ready.')
+ say('Your video is ready.'+note)
 };
 
 /* ---------- start ---------- */
